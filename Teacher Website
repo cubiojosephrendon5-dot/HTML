@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Attendance Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #991b1b;
+            color: white;
+            background-image: radial-gradient(circle at 100% 100%, #a82020 0%, #991b1b 60%);
+            background-attachment: fixed;
+        }
+        .custom-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background-color: #ef4444; border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background-color: #fca5a5; }
+        .data-card { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2),0 4px 6px -4px rgba(0,0,0,0.1); }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .animate-spin-custom { animation: spin 1s linear infinite; }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8">
+
+<div id="app-container" class="max-w-6xl mx-auto space-y-8">
+    <header class="p-4 bg-red-800 rounded-xl data-card flex items-center justify-between shadow-lg text-white">
+        <div class="flex items-center space-x-4">
+            <div class="text-2xl font-black tracking-widest flex items-center mb-0 sm:mb-0">
+                <span class="text-yellow-400 mr-1">AMA</span> 
+                <span class="text-white">CC Lipa</span>
+            </div>
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight">Teacher Dashboard</h1>
+                <p class="text-sm text-red-100 mt-0.5">Securely review student logs.</p>
+            </div>
+        </div>
+        <div class="hidden sm:block text-xs text-red-100 text-right opacity-80">
+            AMA Education System<br>
+            Pioneering and Largest Network of Colleges and Universities in Asia
+        </div>
+    </header>
+
+    <div id="loading-indicator" class="text-center p-8 bg-white rounded-xl data-card text-red-700">
+        <svg class="animate-spin-custom h-6 w-6 mr-3 inline text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0014.28 20.4M18.917 15h.583m-15.356-2A8.001 8.001 0 0110.12 3.52M5.083 9h-.583m15.356 2A8.001 8.001 0 0014.28 20.4M18.917 15h.583m-15.356-2A8.001 8.001 0 0110.12 3.52"/>
+        </svg>
+        <span class="font-medium ml-2">Initializing database and checking session...</span>
+    </div>
+
+    <div id="auth-screen" class="bg-white p-6 sm:p-10 rounded-xl data-card max-w-md mx-auto hidden border border-red-200 text-gray-800">
+        <h2 id="auth-title" class="text-3xl font-bold mb-8 text-red-700 text-center">Teacher Login</h2>
+        <div class="space-y-6">
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400"><i data-lucide="mail" class="w-5 h-5"></i></span>
+                <input type="email" id="auth-email" placeholder="Email Address" class="w-full p-3 pl-10 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 transition duration-150" required>
+            </div>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400"><i data-lucide="lock" class="w-5 h-5"></i></span>
+                <input type="password" id="auth-password" placeholder="Password (min. 6 characters)" class="w-full p-3 pl-10 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 transition duration-150" required>
+            </div>
+            
+            <button id="auth-button" class="w-full bg-red-600 text-white p-3 rounded-xl font-semibold hover:bg-red-700 transition duration-300 shadow-lg shadow-red-500/50 flex items-center justify-center">
+                <i data-lucide="log-in" class="w-5 h-5 mr-2"></i>
+                Log In
+            </button>
+        </div>
+        <p id="auth-error" class="text-red-500 mt-4 text-center text-sm font-medium hidden"></p>
+        <button id="toggle-auth" class="w-full mt-6 text-sm text-red-600 hover:text-red-800 transition duration-150 font-medium">
+            Need an account? Switch to Register.
+        </button>
+    </div>
+    <div id="dashboard-content" class="hidden space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between p-4 bg-white rounded-xl data-card border border-red-100 text-gray-800">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4 md:mb-0 flex items-center">
+                <i data-lucide="calendar-check" class="w-5 h-5 mr-2 text-red-500"></i>
+                Current Session UID: <span id="current-user-uid" class="text-red-600 font-mono text-xs break-all ml-2 p-1 bg-red-50 rounded"></span>
+            </h2>
+            <div class="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4 items-stretch sm:items-center">
+                <button onclick="logout()" class="p-2 text-sm text-white bg-red-600 rounded-lg hover:bg-red-700 transition duration-150 shadow-md flex items-center justify-center">
+                    <i data-lucide="log-out" class="w-4 h-4 inline mr-1"></i> Logout
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl data-card overflow-x-auto custom-scroll border border-red-100 text-gray-800">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-red-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-red-700 uppercase tracking-wider">Student ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-red-700 uppercase tracking-wider">Student Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-red-700 uppercase tracking-wider">Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-red-700 uppercase tracking-wider">Time In</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-red-700 uppercase tracking-wider">Time Out</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-red-700 uppercase tracking-wider">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="attendance-table-body" class="bg-white divide-y divide-gray-100"></tbody>
+                <div id="no-records" class="p-8 text-center text-gray-500 font-medium hidden">
+                    <i data-lucide="circle-slash" class="w-6 h-6 mx-auto mb-2 text-red-400"></i>
+                    No attendance records found.
+                </div>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); });
+</script>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCW7F2LtoprU4H7plzznpzn3C-_Vt5lz9o",
+        authDomain: "attendance-management-sy-648dc.firebaseapp.com",
+        projectId: "attendance-management-sy-648dc",
+        storageBucket: "attendance-management-sy-648dc.appspot.com",
+        messagingSenderId: "303028339286",
+        appId: "1:303028339286:web:59292c5f1998c9214631f7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    
+    // --- DOM Elements ---
+    const loadingIndicator = document.getElementById('loading-indicator');
+    const authScreen = document.getElementById('auth-screen');
+    const dashboardContent = document.getElementById('dashboard-content');
+    const authTitle = document.getElementById('auth-title'); // New
+    const authButton = document.getElementById('auth-button');
+    const authEmail = document.getElementById('auth-email');
+    const authPassword = document.getElementById('auth-password');
+    const authError = document.getElementById('auth-error');
+    const toggleAuthButton = document.getElementById('toggle-auth'); // New
+    const currentUserUidSpan = document.getElementById('current-user-uid');
+    const attendanceTableBody = document.getElementById('attendance-table-body');
+    const noRecordsDiv = document.getElementById('no-records');
+
+    // --- State and Constants ---
+    let userId = null;
+    let isRegistering = false; // State to track mode
+    const COLLECTION_PATH = `/artifacts/${firebaseConfig.projectId}/public/data/attendance_logs`;
+
+    // --- UI/Helper Functions ---
+
+    function renderAttendanceTable(records) {
+        attendanceTableBody.innerHTML = '';
+        noRecordsDiv.classList.add('hidden');
+        // Flatten sessions: We need one row per time-in/time-out pair for readability
+        let flattenedRecords = [];
+        records.forEach(doc => {
+            const data = doc.data();
+            const studentId = data.studentId;
+            const studentName = data.studentName;
+            const date = data.date;
+            
+            // Handle logs with the new multi-session structure
+            const sessions = data.sessions || [];
+            
+            if (sessions.length > 0) {
+                 sessions.forEach(session => {
+                    // Only render sessions with at least a timeIn
+                    if (session.in) {
+                        flattenedRecords.push({
+                            studentId: studentId,
+                            studentName: studentName,
+                            date: date,
+                            timeIn: session.in,
+                            timeOut: session.out // null if still checked in
+                        });
+                    }
+                 });
+            } else {
+                // If the sessions array is empty, show no data for this doc (though unlikely with current student logic)
+                return;
+            }
+        });
+
+
+        if (!flattenedRecords.length) { 
+            noRecordsDiv.classList.remove('hidden'); 
+            return; 
+        }
+
+        flattenedRecords.forEach(record => {
+            // Function to convert Firestore Timestamp to local time string
+            const formatTime = (timestamp) => {
+                return timestamp?.toDate ? timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
+            };
+            
+            const timeIn = formatTime(record.timeIn);
+            const timeOut = formatTime(record.timeOut);
+            
+            let status = 'Checked In'; 
+            let color = 'bg-red-100 text-red-800';
+
+            if (record.timeOut) {
+                try {
+                    const start = record.timeIn.toDate().getTime();
+                    const end = record.timeOut.toDate().getTime();
+                    const durationMs = end - start;
+                    const durationHours = durationMs / (1000 * 60 * 60);
+                    
+                    if (durationHours >= 6) {
+                        status = 'Full Session';
+                        color = 'bg-green-100 text-green-800';
+                    } else if (durationHours > 0) {
+                        status = `Partial (${Math.round(durationHours * 60)}m)`;
+                        color = 'bg-yellow-100 text-yellow-800';
+                    } else {
+                        status = 'Error/Immediate Out';
+                        color = 'bg-gray-200 text-gray-800';
+                    }
+                } catch(e) {
+                     status = 'Clocked Out'; // fallback if calculation fails
+                     color = 'bg-gray-200 text-gray-800';
+                }
+            }
+            
+            const row = document.createElement('tr');
+            row.className='hover:bg-red-50/20 transition duration-100';
+            row.innerHTML = `
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 font-mono">${record.studentId}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">${record.studentName}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${record.date}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${timeIn}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${timeOut}</td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${color} border border-opacity-30">${status}</span>
+                </td>`;
+            attendanceTableBody.appendChild(row);
+        });
+    }
+
+    // --- Firebase Interactions ---
+
+    function subscribeToAttendance() {
+        if (!userId) return;
+        const q = collection(db, COLLECTION_PATH);
+        onSnapshot(q, snapshot => {
+            // Pass the raw snapshot docs to the renderer for processing
+            renderAttendanceTable(snapshot.docs); 
+        }, error => { 
+            console.error("Firestore Subscription Error:", error); 
+            noRecordsDiv.classList.remove('hidden'); 
+            noRecordsDiv.innerHTML = `<i data-lucide="circle-slash" class="w-6 h-6 mx-auto mb-2 text-red-400"></i>Error fetching records. Check console and security rules.`;
+            lucide.createIcons();
+        });
+    }
+
+    // --- Authentication Logic ---
+
+    async function handleAuth() {
+        authError.classList.add('hidden');
+        const email = authEmail.value.trim();
+        const password = authPassword.value;
+        const action = isRegistering ? 'Register' : 'Log In';
+
+        if (!email || password.length < 6) { 
+            authError.textContent=`Invalid email or password (must be at least 6 characters).`; 
+            authError.classList.remove('hidden'); 
+            return; 
+        }
+
+        try { 
+            if (isRegistering) {
+                // Register new user
+                await createUserWithEmailAndPassword(auth, email, password);
+            } else {
+                // Log In existing user
+                await signInWithEmailAndPassword(auth, email, password);
+            }
+        }
+        catch(e){ 
+            console.error(e); 
+            // Display a user-friendly error message
+            authError.textContent=`${action} failed. ${e.message.includes('email-already-in-use') ? 'Email already in use.' : 'Check your credentials.'}`; 
+            authError.classList.remove('hidden'); 
+        }
+    }
+    
+    // --- UI Toggle ---
+
+    function toggleAuthMode() {
+        isRegistering = !isRegistering;
+        authTitle.textContent = isRegistering ? 'Teacher Register' : 'Teacher Login';
+        authButton.innerHTML = isRegistering 
+            ? '<i data-lucide="user-plus" class="w-5 h-5 mr-2"></i> Register Account' 
+            : '<i data-lucide="log-in" class="w-5 h-5 mr-2"></i> Log In';
+        toggleAuthButton.textContent = isRegistering 
+            ? 'Already have an account? Switch to Log In.'
+            : 'Need an account? Switch to Register.';
+        authError.classList.add('hidden'); // Clear error on switch
+        lucide.createIcons();
+    }
+
+    // --- Event Listeners ---
+
+    authButton.addEventListener('click', handleAuth);
+    toggleAuthButton.addEventListener('click', toggleAuthMode);
+
+    window.logout = () => { signOut(auth); };
+
+    onAuthStateChanged(auth, user => {
+        loadingIndicator.classList.add('hidden');
+        if(user){ 
+            userId=user.uid;
+            currentUserUidSpan.textContent=userId;
+            authScreen.classList.add('hidden');
+            dashboardContent.classList.remove('hidden');
+            subscribeToAttendance();
+        } else {
+            userId=null;
+            authScreen.classList.remove('hidden');
+            dashboardContent.classList.add('hidden');
+            // Ensure UI is set to Login mode when logged out
+            if (isRegistering) toggleAuthMode();
+        }
+        lucide.createIcons();
+    });
+</script>
+
+</body>
+</html>
